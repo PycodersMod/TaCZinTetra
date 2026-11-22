@@ -33,6 +33,8 @@
 **/.local/
 **/local-config/
 /forge/1.20.1/HANDOVER/private/
+# Detailed machine-specific checkpoint; sanitized counterpart is in docs/recovery.
+/forge/1.20.1/HANDOVER/2026-10-28_DualMod_V1_TaCZ_Offhand_Rendering_Checkpoint.md
 .env
 .env.*
 local.properties
