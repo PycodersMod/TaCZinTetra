@@ -518,7 +518,7 @@ public class ModularGunItem extends ItemModularHandheld implements GunItemDataAc
         return 1;
     }
 
-    /** 单次扣动扳机产生的原生弹丸总数，并受统一安全上限约束。 */
+    /** 单次扣动扳机产生的原生弹丸总数；不限制枪身多发与枪管多弹丸的组合数。 */
     public int projectileCount(ItemStack stack) {
         return projectileCount(stack, independentShots(stack));
     }
@@ -526,7 +526,7 @@ public class ModularGunItem extends ItemModularHandheld implements GunItemDataAc
     /** 根据已验证的独立弹药数量计算弹丸总数。 */
     public int projectileCount(ItemStack stack, int independentShots) {
         int pellets = (int) Math.round(heatStat(stack, "pellets_per_round", 1));
-        return ShotCountCalculator.totalProjectiles(Math.max(0, independentShots), pellets, 64);
+        return ShotCountCalculator.totalProjectiles(Math.max(0, independentShots), pellets);
     }
 
     public void addShotHeat(ItemStack stack, long gameTime, int independentShots) {

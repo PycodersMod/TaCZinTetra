@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
@@ -20,7 +21,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.gen.Invoker;
 import org.slf4j.Logger;
 
 /** TaCZ 动画渲染器的第一人称/副手适配；第一人称几何渲染仍由 TaCZ 原生处理。 */
@@ -28,15 +28,15 @@ import org.slf4j.Logger;
 public abstract class ThirdPersonOffhandRenderMixin {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static boolean loggedRender;
-    private static boolean loggedFirstPersonRender;
     private static boolean loggedOffhandBlockDecision;
-    private static boolean loggedFirstPersonOffhandEntry;
 
-    @Invoker(value = "renderFirstPerson", remap = false)
-    protected abstract void taczintetra$renderFirstPerson(LocalPlayer player, ItemStack stack,
-                                                           ItemDisplayContext context, PoseStack poseStack,
-                                                           MultiBufferSource buffers, int light,
-                                                           float partialTick);
+    /** SBM defaults to main hand only; paired one-handed modular guns can render in either hand. */
+    public boolean canRenderInHand(ItemStack stack, InteractionHand hand) {
+        if (hand == InteractionHand.MAIN_HAND) return true;
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && stack.getItem() instanceof ModularGunItem
+                && taczintetra$isDualPistolLoadout(player);
+    }
 
     @Inject(method = "blockOffhandRender", at = @At("HEAD"), cancellable = true, remap = false)
     private void taczintetra$allowDualPistolOffhandRender(CallbackInfoReturnable<Boolean> callback) {
@@ -51,9 +51,7 @@ public abstract class ThirdPersonOffhandRenderMixin {
                     player.getMainHandItem().getItem(), player.getOffhandItem().getItem(), allowOffhand);
         }
         if (allowOffhand) {
-            // TaCZ 的 FirstPersonRenderHandler 会在此返回 false 后继续调用其
-            // vanilla offhand ItemStackRenderer。AnimateGeoItemRenderer 的该路径会
-            // 跳过第一人称，因此下方 renderByItem 注入再转回 TaCZ 原生 API。
+            // 保留 TaCZ 渲染器自身的副手门控兼容行为；SBM 的两个独立门控由专用 mixin 处理。
             callback.setReturnValue(false);
         }
     }
@@ -68,40 +66,12 @@ public abstract class ThirdPersonOffhandRenderMixin {
         return GunInputRouter.offhandShootAllowed(mainGun, offhandGun, mainTwoHanded);
     }
 
-    /**
-     * TaCZ 在 userdev 环境中已反混淆，但发布包中的渲染器使用
-     * Minecraft 混淆方法名。这里同时保留两种名称，
-     * 使客户端 mixin 在两种启动模式下都有效。
-     */
     @Inject(method = {"renderByItem", "m_108829_"}, at = @At("HEAD"), cancellable = true,
             require = 0, remap = false)
     private void taczintetra$renderThirdPersonOffhand(ItemStack stack, ItemDisplayContext context,
                                                        PoseStack poseStack, MultiBufferSource buffers,
                                                        int light, int overlay, CallbackInfo callback) {
-        if (context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
-                && !loggedFirstPersonOffhandEntry
-                && Boolean.getBoolean("taczintetra.dev_automation")) {
-            loggedFirstPersonOffhandEntry = true;
-            LOGGER.info("TaCZinTetra dev off-hand renderByItem entry: item={}", stack.getItem());
-        }
         if (!(stack.getItem() instanceof ModularGunItem)) return;
-
-        if (context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-            Minecraft minecraft = Minecraft.getInstance();
-            LocalPlayer player = minecraft.player;
-            if (player == null || !taczintetra$isDualPistolLoadout(player)) return;
-
-            taczintetra$renderFirstPerson(
-                    player, stack, context, poseStack, buffers, light, minecraft.getFrameTime());
-            if (!loggedFirstPersonRender && Boolean.getBoolean("taczintetra.dev_automation")) {
-                loggedFirstPersonRender = true;
-                LOGGER.info("TaCZinTetra dev native first-person off-hand renderer invoked: item={}, context={}",
-                        stack.getItem(), context);
-            }
-            callback.cancel();
-            return;
-        }
-
         if (context != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) return;
 
         boolean rendered = TimelessAPI.getGunDisplay(stack).map(display -> {

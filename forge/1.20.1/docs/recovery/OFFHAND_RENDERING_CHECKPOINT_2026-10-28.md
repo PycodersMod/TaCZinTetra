@@ -34,6 +34,14 @@ TaCZ 的 `AnimateGeoItemRenderer` 会拦截副手手部渲染；其通用 `rende
 3. 若没有入口，核查 Forge 事件分派、Mixin 目标和运行 JAR；若入口出现但画面缺枪，再查 TaCZ 模型资源路由。
 4. 只有获得入口日志与真实截图一致的证据后，才能把副手渲染标记为通过。
 
+## 2026-12-13 源码复核与代码修正
+
+对当前 TaCZ 1.20.1-1.1.8-hotfix 及其 SimpleBedrockModel 接口源码复核后，确认原先检查的 `renderByItem()` 不是第一人称副手的入口：SBM 的 `FirstPersonRenderHandler` 会直接调用 `IFPGeoItemRenderer.renderFirstPerson()` 并取消原版手部事件。
+
+副手在调用渲染器前还要通过 `IFPGeoItemRenderer.canRenderInHand(stack, OFF_HAND)`。该接口默认只允许主手；此外，`IFPAnimationInstance.occupiesView()` 默认返回 `true`，SBM 因而会认为主手枪械占满视野并拦截副手 pass。修正代码现已在 TiT 施工分支加入这两个门控的双手单手枪适配，并移除了无效的第一人称 `renderByItem()` 转发尝试。
+
+这只是基于调用链源码的代码级修正，尚未启动游戏确认 Mixin 命中或画面结果。双枪截图、运行日志和真实游戏验收仍标记为 **NOT RUN / 未验收**。
+
 ## 同一修复清单中的其他已报告问题
 
 - 主手剩余 1 发时仍可射击，计数停留在 1。

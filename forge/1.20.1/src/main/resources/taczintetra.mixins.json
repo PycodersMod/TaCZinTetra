@@ -25,6 +25,7 @@
     "MainHandReloadInputMixin",
     "ModularGunNativeAimMixin",
     "TetraBlockProgressOverlayMixin",
+    "DualGunOffhandRenderGateMixin",
     "QuickPlayTraceMixin",
     "MinecraftQuickPlayTraceMixin",
     "ThirdPersonOffhandRenderMixin",

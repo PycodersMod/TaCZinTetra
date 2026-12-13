@@ -19,10 +19,9 @@ class GunStrategyTest {
     }
 
     @Test
-    void barrelStrategyAppliesPelletCountAndSafetyLimit() {
+    void barrelStrategyUsesFullCombinationCount() {
         GunBarrelDefinition barrel = new GunBarrelDefinition(
                 "tacz:9mm", 12, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0);
-        assertEquals(24, ProjectileStrategy.DEFAULT.projectileCount(2, barrel, 24));
-        assertEquals(10, ProjectileStrategy.DEFAULT.projectileCount(2, barrel, 10));
+        assertEquals(24, ProjectileStrategy.DEFAULT.projectileCount(2, barrel));
     }
 }
