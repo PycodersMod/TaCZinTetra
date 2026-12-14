@@ -399,9 +399,9 @@ public final class DevClientAutomation {
                     } else {
                         Screenshot.grab(minecraft.gameDirectory,
                                 "taczintetra-dual-hand-first-person-offhand-probe",
-                                minecraft.getMainRenderTarget(), ignored -> { });
+                                minecraft.getMainRenderTarget(), path ->
+                                        LOGGER.info("DUAL_HAND_OFFHAND_SCREENSHOT_CAPTURED path={}", path));
                         dualHandSetupScreenshotSent = true;
-                        LOGGER.info("TaCZinTetra dev dual-hand first-person off-hand screenshot captured");
                     }
                 }
             }
