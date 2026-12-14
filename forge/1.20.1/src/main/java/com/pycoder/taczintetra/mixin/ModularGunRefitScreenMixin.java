@@ -22,6 +22,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /** TaCZinTetra 的配件由 Tetra 管理，因此隐藏 TaCZ 改装页中的原生配件槽按钮。 */
 @Mixin(GunRefitScreen.class)
 public abstract class ModularGunRefitScreenMixin implements GunRefitScreenState {
@@ -31,7 +34,7 @@ public abstract class ModularGunRefitScreenMixin implements GunRefitScreenState 
     private static boolean HIDE_GUN_PROPERTY_DIAGRAMS;
 
     @Unique
-    private boolean taczintetra$previewProbeCaptured;
+    private final Set<String> taczintetra$previewProbeKeys = ConcurrentHashMap.newKeySet();
 
     @Unique
     private boolean taczintetra$propertyVisibilityCaptured;
@@ -65,32 +68,40 @@ public abstract class ModularGunRefitScreenMixin implements GunRefitScreenState 
         }
 
         ItemStack stack = minecraft.player.getMainHandItem();
+        var gunData = (GunItemDataAccessor) stack.getItem();
+        var display = TimelessAPI.getGunDisplay(stack).orElse(null);
+        String gunId = String.valueOf(gunData.getGunId(stack));
+        String displayId = String.valueOf(gunData.getGunDisplayId(stack));
+        String probeKey = gunId + "|" + displayId;
+        boolean captureProbe = Boolean.getBoolean("taczintetra.refit_screen_screenshot_probe")
+                && taczintetra$previewProbeKeys.add(probeKey);
+        var nativeRenderer = IClientItemExtensions.of(stack).getCustomRenderer();
+        if (captureProbe) {
+            TACZINTETRA_LOGGER.info("TaCZinTetra refit preview evidence item={} renderer={} gunId={} displayId={} displayResolved={} modelResolved={} texture={}",
+                    BuiltInRegistries.ITEM.getKey(stack.getItem()),
+                    nativeRenderer == null ? null : nativeRenderer.getClass().getName(),
+                    gunId, displayId, display != null,
+                    display != null && display.getGunModel() != null,
+                    display == null ? null : display.getModelTexture());
+        }
         // GuiGraphics delegates to Minecraft's ItemRenderer. TaCZ's registered gun renderer
         // therefore resolves the active body display/model/texture from this exact ItemStack.
         int previewCenterX = Math.max(24, graphics.guiWidth() - 97);
         int previewCenterY = Math.max(24, graphics.guiHeight() / 2 - 20);
         graphics.pose().pushPose();
-        graphics.pose().translate(previewCenterX, previewCenterY, 200.0F);
-        graphics.pose().scale(48.0F, 48.0F, 1.0F);
-        var nativeRenderer = IClientItemExtensions.of(stack).getCustomRenderer();
-        if (nativeRenderer == null) {
+        try {
+            graphics.pose().translate(previewCenterX, previewCenterY, 200.0F);
+            graphics.pose().scale(48.0F, 48.0F, 1.0F);
+            if (nativeRenderer != null) {
+                nativeRenderer.renderByItem(stack, ItemDisplayContext.FIXED, graphics.pose(),
+                        graphics.bufferSource(), 15728880, OverlayTexture.NO_OVERLAY);
+            }
+        } finally {
             graphics.pose().popPose();
-            return;
         }
-        nativeRenderer.renderByItem(stack, ItemDisplayContext.FIXED, graphics.pose(),
-                graphics.bufferSource(), 15728880, OverlayTexture.NO_OVERLAY);
-        graphics.pose().popPose();
-        if (!taczintetra$previewProbeCaptured
-                && Boolean.getBoolean("taczintetra.refit_screen_screenshot_probe")) {
-            taczintetra$previewProbeCaptured = true;
-            var display = TimelessAPI.getGunDisplay(stack).orElse(null);
-            var gunData = (GunItemDataAccessor) stack.getItem();
-            TACZINTETRA_LOGGER.info("TaCZinTetra refit preview evidence item={} renderer={} gunId={} displayId={} displayResolved={} modelResolved={} texture={}",
-                    BuiltInRegistries.ITEM.getKey(stack.getItem()), nativeRenderer.getClass().getName(),
-                    gunData.getGunId(stack), gunData.getGunDisplayId(stack), display != null,
-                    display != null && display.getGunModel() != null,
-                    display == null ? null : display.getModelTexture());
-            Screenshot.grab(minecraft.gameDirectory, "taczintetra-refit-native-render-probe",
+        if (captureProbe) {
+            String screenshotName = "taczintetra-refit-" + probeKey.replaceAll("[^A-Za-z0-9._-]", "_");
+            Screenshot.grab(minecraft.gameDirectory, screenshotName,
                     minecraft.getMainRenderTarget(), ignored -> { });
         }
     }

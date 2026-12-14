@@ -20,4 +20,5 @@ Other reported issues are tracked as follows:
 - **Last loaded round:** current GameTest source covers a shot starting at one round and asserts that ammo reaches zero. This is source-level coverage, not confirmation that the user's first-person client path is fixed.
 - **Reload input:** separate main-hand Shift+R and offhand Ctrl+R routing mixins exist. Their behavior still needs a client run with the intended key bindings and paired-gun states.
 - **Weapon appearance:** five body families have a static asset-route audit in `recovery/WEAPON_TEXTURE_RENDER_AUDIT_2026-12-14.md`; each render context still needs screenshot acceptance.
+- The refit-screen screenshot probe now records and captures once per distinct `gunId + displayId`, including missing renderer/display/model cases. It no longer treats the first preview as representative of all body families.
 - **Aim, recoil, offsets, and arm animation:** remain runtime-observation items; no source-only conclusion is recorded here.
