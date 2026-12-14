@@ -13,6 +13,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.slf4j.Logger;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /** Lets the SBM first-person renderer draw the offhand for a valid paired one-handed-gun loadout. */
 @Mixin(targets = "com.github.mcmodderanchor.simplebedrockmodel.v1.client.handler.FirstPersonRenderHandler",
         remap = false)
@@ -20,7 +23,7 @@ public abstract class DualGunOffhandRenderGateMixin {
     @Unique
     private static final Logger LOGGER = LogUtils.getLogger();
     @Unique
-    private static boolean taczintetra$loggedSbmGate;
+    private static final Set<String> taczintetra$loggedSbmGates = ConcurrentHashMap.newKeySet();
 
     @Inject(method = "mainHandBlocksOffhand", at = @At("HEAD"), cancellable = true, remap = false)
     private static void taczintetra$allowPairedGunOffhand(CallbackInfoReturnable<Boolean> callback) {
@@ -35,8 +38,9 @@ public abstract class DualGunOffhandRenderGateMixin {
                 && TetraItemStackProfileResolver.isTwoHanded((ModularGunItem) main.getItem(), main);
         boolean pairedOneHandedGuns = mainModularGun && offhandModularGun && !mainTwoHanded;
 
-        if (!taczintetra$loggedSbmGate && Boolean.getBoolean("taczintetra.dev_automation")) {
-            taczintetra$loggedSbmGate = true;
+        String diagnosticKey = main.getItem() + "|" + offhand.getItem() + "|" + mainTwoHanded;
+        if (Boolean.getBoolean("taczintetra.dev_automation")
+                && taczintetra$loggedSbmGates.add(diagnosticKey)) {
             LOGGER.info("TaCZinTetra dev SBM offhand gate reached: main={}, offhand={}, mainTwoHanded={}, allowOffhand={}",
                     main.getItem(), offhand.getItem(), mainTwoHanded, pairedOneHandedGuns);
         }

@@ -24,17 +24,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.slf4j.Logger;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 /** TaCZ 动画渲染器的第一人称/副手适配；第一人称几何渲染仍由 TaCZ 原生处理。 */
 @Mixin(AnimateGeoItemRenderer.class)
 public abstract class ThirdPersonOffhandRenderMixin {
     @Unique
     private static final Logger LOGGER = LogUtils.getLogger();
     @Unique
-    private static boolean loggedRender;
+    private static final Set<String> loggedRenderRoutes = ConcurrentHashMap.newKeySet();
     @Unique
-    private static boolean loggedOffhandBlockDecision;
+    private static final Set<String> loggedOffhandBlockDecisions = ConcurrentHashMap.newKeySet();
     @Unique
-    private static boolean loggedCanRenderInHand;
+    private static final Set<String> loggedHandChecks = ConcurrentHashMap.newKeySet();
 
     /** SBM defaults to main hand only; paired one-handed modular guns can render in either hand. */
     public boolean canRenderInHand(ItemStack stack, InteractionHand hand) {
@@ -42,8 +45,8 @@ public abstract class ThirdPersonOffhandRenderMixin {
         LocalPlayer player = Minecraft.getInstance().player;
         boolean allowOffhand = player != null && stack.getItem() instanceof ModularGunItem
                 && taczintetra$isDualPistolLoadout(player);
-        if (!loggedCanRenderInHand && Boolean.getBoolean("taczintetra.dev_automation")) {
-            loggedCanRenderInHand = true;
+        String handKey = hand + "|" + stack.getItem() + "|" + allowOffhand;
+        if (Boolean.getBoolean("taczintetra.dev_automation") && loggedHandChecks.add(handKey)) {
             LOGGER.info("TaCZinTetra dev canRenderInHand gate reached: hand={}, item={}, playerPresent={}, allow={}",
                     hand, stack.getItem(), player != null, allowOffhand);
         }
@@ -57,8 +60,10 @@ public abstract class ThirdPersonOffhandRenderMixin {
         if (player == null) return;
 
         boolean allowOffhand = taczintetra$isDualPistolLoadout(player);
-        if (!loggedOffhandBlockDecision && Boolean.getBoolean("taczintetra.dev_automation")) {
-            loggedOffhandBlockDecision = true;
+        String decisionKey = player.getMainHandItem().getItem() + "|"
+                + player.getOffhandItem().getItem() + "|" + allowOffhand;
+        if (Boolean.getBoolean("taczintetra.dev_automation")
+                && loggedOffhandBlockDecisions.add(decisionKey)) {
             LOGGER.info("TaCZinTetra dev off-hand render gate: main={}, offhand={}, allowOffhand={}",
                     player.getMainHandItem().getItem(), player.getOffhandItem().getItem(), allowOffhand);
         }
@@ -86,22 +91,42 @@ public abstract class ThirdPersonOffhandRenderMixin {
         if (!(stack.getItem() instanceof ModularGunItem)) return;
         if (context != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) return;
 
-        boolean rendered = TimelessAPI.getGunDisplay(stack).map(display -> {
+        var displayOptional = TimelessAPI.getGunDisplay(stack);
+        String routePrefix = stack.getItem() + "|" + context + "|";
+        if (displayOptional.isEmpty()) {
+            taczintetra$logRenderRoute(routePrefix + "missing-display", stack, null, false);
+            return;
+        }
+        boolean rendered = displayOptional.map(display -> {
             BedrockGunModel model = display.getGunModel();
-            if (model == null || display.getModelTexture() == null) return false;
-            poseStack.pushPose();
-            Vector3f scale = display.getTransform().getScale().getThirdPerson();
-            if (scale != null) poseStack.scale(scale.x(), scale.y(), scale.z());
-            model.render(poseStack, stack, context,
-                    RenderType.entityCutout(display.getModelTexture()), light, overlay);
-            poseStack.popPose();
-            if (!loggedRender && Boolean.getBoolean("taczintetra.dev_automation")) {
-                loggedRender = true;
-                LOGGER.info("TaCZinTetra dev third-person off-hand render invoked: item={}, display={}",
-                        stack.getItem(), display.getModelTexture());
+            if (model == null || display.getModelTexture() == null) {
+                taczintetra$logRenderRoute(routePrefix + display.getModelTexture(), stack,
+                        display.getModelTexture(), false);
+                return false;
             }
+            poseStack.pushPose();
+            try {
+                Vector3f scale = display.getTransform().getScale().getThirdPerson();
+                if (scale != null) poseStack.scale(scale.x(), scale.y(), scale.z());
+                model.render(poseStack, stack, context,
+                        RenderType.entityCutout(display.getModelTexture()), light, overlay);
+            } finally {
+                poseStack.popPose();
+            }
+            taczintetra$logRenderRoute(routePrefix + display.getModelTexture(), stack,
+                    display.getModelTexture(), true);
             return true;
         }).orElse(false);
         if (rendered) callback.cancel();
+    }
+
+    @Unique
+    private static void taczintetra$logRenderRoute(String key, ItemStack stack,
+                                                   net.minecraft.resources.ResourceLocation texture,
+                                                   boolean rendered) {
+        if (Boolean.getBoolean("taczintetra.dev_automation") && loggedRenderRoutes.add(key)) {
+            LOGGER.info("TaCZinTetra dev third-person off-hand render route: item={}, displayTexture={}, rendered={}",
+                    stack.getItem(), texture, rendered);
+        }
     }
 }

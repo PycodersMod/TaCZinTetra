@@ -13,7 +13,7 @@
 
 ## Known unresolved acceptance issue
 
-The 2026-10-28 checkpoint's four failed runs predate the 2026-12-13 source correction. The current code changes two actual SBM gates: it allows `canRenderInHand(..., OFF_HAND)` for a paired one-handed modular-gun loadout and intercepts `FirstPersonRenderHandler.mainHandBlocksOffhand` for that same loadout. Development-only logs now show whether both gates are reached and whether the hand-state check allows the offhand pass. This distinguishes an unhit Mixin from a rejected condition, but does not prove visible pixels were drawn. Client verification and screenshots remain pending.
+The 2026-10-28 checkpoint's four failed runs predate the 2026-12-13 source correction. The current code changes two actual SBM gates: it allows `canRenderInHand(..., OFF_HAND)` for a paired one-handed modular-gun loadout and intercepts `FirstPersonRenderHandler.mainHandBlocksOffhand` for that same loadout. Development-only gate logs are recorded once per distinct hand/item state. Third-person offhand render diagnostics are recorded once per distinct item/display-texture route, including a missing display or texture route, so checking all five body families will not be hidden by a first-use-only log. These diagnostics distinguish an unhit Mixin, a rejected condition, and a missing model route, but do not prove visible pixels were drawn. Client verification and screenshots remain pending.
 
 Other reported issues are tracked as follows:
 
