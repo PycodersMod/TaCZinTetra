@@ -25,7 +25,7 @@ The five geometry JSONs and the five matching UV, LOD, and slot texture files ex
 - First person calls TaCZ `renderFirstPerson()` through SBM's `RenderHandEvent` handler. The recently added TiT gates address SBM's default main-hand-only and main-hand-occupies-view checks.
 - Inventory `GUI` context renders TaCZ's slot texture. It is not the full 3D weapon model.
 - TiT's refit-screen preview explicitly calls the item renderer with `FIXED` context, which takes the full geometry-model path. The optional `taczintetra.refit_screen_screenshot_probe` logs the display/model route, texture ID, whether the active resource manager resolves that texture, and the saved screenshot path.
-- Ground and third-person contexts use TaCZ's regular geometry path; third-person offhand has a separate TiT compatibility render hook.
+- Ground and third-person contexts use TaCZ's regular geometry path; third-person offhand has a separate TiT compatibility render hook. When `taczintetra.dev_automation` is enabled, that hook logs the item, texture ID, whether the active resource manager resolves the texture, and whether the model render call completed.
 
 ## Status and remaining acceptance
 
