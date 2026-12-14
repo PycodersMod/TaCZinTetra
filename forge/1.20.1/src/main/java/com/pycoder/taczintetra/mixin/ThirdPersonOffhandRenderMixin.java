@@ -125,8 +125,10 @@ public abstract class ThirdPersonOffhandRenderMixin {
                                                    net.minecraft.resources.ResourceLocation texture,
                                                    boolean rendered) {
         if (Boolean.getBoolean("taczintetra.dev_automation") && loggedRenderRoutes.add(key)) {
-            LOGGER.info("TaCZinTetra dev third-person off-hand render route: item={}, displayTexture={}, rendered={}",
-                    stack.getItem(), texture, rendered);
+            boolean textureResourceResolved = texture != null
+                    && Minecraft.getInstance().getResourceManager().getResource(texture).isPresent();
+            LOGGER.info("TaCZinTetra dev third-person off-hand render route: item={}, displayTexture={}, textureResourceResolved={}, rendered={}",
+                    stack.getItem(), texture, textureResourceResolved, rendered);
         }
     }
 }
