@@ -22,7 +22,7 @@ The five geometry JSONs and the five matching UV, LOD, and slot texture files ex
 
 ## Rendering paths to keep distinct
 
-- First person calls TaCZ `renderFirstPerson()` through SBM's `RenderHandEvent` handler. The recently added TiT gates address SBM's default main-hand-only and main-hand-occupies-view checks. The dual-hand and body visual probes now log screenshot paths from the save callback, so the evidence path is tied to a completed screenshot write.
+- First person calls TaCZ `renderFirstPerson()` through SBM's `RenderHandEvent` handler. The recently added TiT gates address SBM's default main-hand-only and main-hand-occupies-view checks. The body visual probe records the selected gun/display IDs, model and texture resolution, and completed screenshot path; dual-hand, heat HUD, and refit-screen probes also log screenshot paths from their save callbacks.
 - Inventory `GUI` context renders TaCZ's slot texture. It is not the full 3D weapon model.
 - TiT's refit-screen preview explicitly calls the item renderer with `FIXED` context, which takes the full geometry-model path. The optional `taczintetra.refit_screen_screenshot_probe` logs the display/model route, texture ID, whether the active resource manager resolves that texture, and the saved screenshot path.
 - Ground and third-person contexts use TaCZ's regular geometry path; third-person offhand has a separate TiT compatibility render hook. When `taczintetra.dev_automation` is enabled, that hook logs the item, texture ID, whether the active resource manager resolves the texture, and whether the model render call completed.
