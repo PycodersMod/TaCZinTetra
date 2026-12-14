@@ -20,6 +20,10 @@
 
 The five geometry JSONs and the five matching UV, LOD, and slot texture files exist in the pinned TaCZ source pack. The runtime renderer resolves the display selected from the Tetra body variant, then obtains the model and texture from `TimelessAPI.getGunDisplay(stack)`.
 
+## TaCZ texture resource path normalization
+
+TaCZ's pinned source parses display JSON into `GunDisplay`, then `DisplayManager.apply()` calls `IDisplay.init()`. `GunDisplay.init()` maps the texture identifier through `FileToIdConverter("textures", ".png"). As a result, `TimelessAPI.getGunDisplay(stack).getModelTexture()` already returns the resource-manager file ID (for example, `tacz:textures/gun/uv/m1911.png`). The probe should pass that value directly to `ResourceManager.getResource()`; adding the `textures/` prefix or `.png` suffix again would produce a false negative.
+
 ## Rendering paths to keep distinct
 
 - First person calls TaCZ `renderFirstPerson()` through SBM's `RenderHandEvent` handler. The recently added TiT gates address SBM's default main-hand-only and main-hand-occupies-view checks. The body visual probe records the selected gun/display IDs, model and texture resolution, and completed screenshot path; dual-hand, heat HUD, and refit-screen probes also log screenshot paths from their save callbacks.
