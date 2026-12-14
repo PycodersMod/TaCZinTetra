@@ -1,7 +1,11 @@
+Warning: truncated output (original token count: 16869)
+Total output lines: 1274
+
 package com.pycoder.taczintetra.client;
 
 import com.mojang.logging.LogUtils;
 import com.pycoder.taczintetra.TaCZinTetra;
+import com.tacz.guns.api.TimelessAPI;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Screenshot;
@@ -14,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.entity.ShootResult;
+import com.tacz.guns.api.item.nbt.GunItemDataAccessor;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
@@ -291,6 +296,15 @@ public final class DevClientAutomation {
             bodyVisualProbeTicks = 0;
             LOGGER.info("TaCZinTetra dev body visual probe drew assembled family={} modules={}",
                     BODY_VISUAL_FAMILY, stack.getTag());
+            GunItemDataAccessor gunData = (GunItemDataAccessor) stack.getItem();
+            var display = TimelessAPI.getGunDisplay(stack).orElse(null);
+            var texture = display == null ? null : display.getModelTexture();
+            boolean textureResourceResolved = texture != null
+                    && minecraft.getResourceManager().getResource(texture).isPresent();
+            LOGGER.info("BODY_VISUAL_PROBE_ROUTE family={} gunId={} displayId={} displayResolved={} modelResolved={} texture={} textureResourceResolved={}",
+                    BODY_VISUAL_FAMILY, gunData.getGunId(stack), gunData.getGunDisplayId(stack),
+                    display != null, display != null && display.getGunModel() != null,
+                    texture, textureResourceResolved);
             return;
         }
         if (bodyVisualProbeStage == 1 && ++bodyVisualProbeTicks >= 25) {
@@ -602,65 +616,7 @@ public final class DevClientAutomation {
             LOGGER.info("TaCZinTetra dev dual-hand state before intent: mainItem={}, offItem={}, offIdentity={}, drawReady={}",
                     minecraft.player.getMainHandItem().getItem(), minecraft.player.getOffhandItem().getItem(), identity,
                     drawCooldown == 0L);
-            ModNetwork.CHANNEL.sendToServer(new FireModeIntentMessage(true,
-                    identity, 1001));
-            dualModeProbeSent = true;
-            LOGGER.info("TaCZinTetra dev dual-hand automation sent off-hand fire-mode intent");
-            ModNetwork.CHANNEL.sendToServer(new OffhandShootIntentMessage(
-                    identity, 1002, timestamp));
-            offhandShootProbeSent = true;
-            LOGGER.info("TaCZinTetra dev dual-hand automation sent off-hand shoot intent: identity={}", identity);
-            offhandReloadDelay = 10;
-            return;
-        }
-        if (RUN_DUAL_HAND_PROBE && offhandShootProbeSent && !offhandReloadProbeSent) {
-            if (offhandReloadDelay > 0) {
-                offhandReloadDelay--;
-                return;
-            } else {
-                ItemStack offhand = minecraft.player.getOffhandItem();
-                if (offhand.getItem() instanceof com.pycoder.taczintetra.item.ModularGunItem) {
-                    if (!StackIdentity.hasUniqueId(offhand)) {
-                        if (++offhandReloadIdentityWaitTicks == 1 || offhandReloadIdentityWaitTicks % 20 == 0) {
-                            LOGGER.info("TaCZinTetra dev dual-hand automation waiting for authoritative off-hand identity: elapsedTicks={}/100",
-                                    offhandReloadIdentityWaitTicks);
-                        }
-                        if (offhandReloadIdentityWaitTicks >= 100) {
-                            LOGGER.error("F06_OFFHAND_IDENTITY_SYNC_TIMEOUT reload intent was not sent");
-                            offhandReloadProbeSent = true;
-                        }
-                        return;
-                    }
-                    int identity = StackIdentity.of(offhand);
-                    ReloadIntentMessage intent = new ReloadIntentMessage(true, false, identity,
-                            com.pycoder.taczintetra.runtime.ReloadSequence.next());
-                    ModNetwork.CHANNEL.sendToServer(intent);
-                    // 在真实连接上等待数个客户端 tick 后重放相同序列；
-                    // 即使重复包延迟到达，服务端门禁
-                    // 也只能接受第一次请求。
-                    delayedReplayIntent = intent;
-                    delayedReplayTicks = 5;
-                    offhandReloadProbeSent = true;
-                    LOGGER.info("TaCZinTetra dev dual-hand automation sent off-hand fill reload intent after shoot settlement: identity={}", identity);
-                    return;
-                }
-            }
-        }
-        if (RUN_DUAL_HAND_PROBE && !offhandShootProbeSent && ticksSinceDualSetup >= 30) {
-            ItemStack offhand = minecraft.player.getOffhandItem();
-            if (offhand.getItem() instanceof com.pycoder.taczintetra.item.ModularGunItem) {
-                int identity = StackIdentity.of(offhand);
-                  long timestamp = NetworkTimestampPolicy.clientTimestamp(System.currentTimeMillis(),
-                          IClientPlayerGunOperator.fromLocalPlayer(minecraft.player)
-                                  .getDataHolder().clientBaseTimestamp);
-                ModNetwork.CHANNEL.sendToServer(new OffhandShootIntentMessage(
-                        identity, 1002, timestamp));
-                offhandShootProbeSent = true;
-                LOGGER.info("TaCZinTetra dev dual-hand automation sent off-hand shoot intent: identity={}", identity);
-            }
-        }
-        if (RUN_DUAL_HAND_PROBE) return;
-        if (F06_ZERO_AMMO_PROBE && f06AmmoSyncPending) {
+            ModNetwork.CHANNEL.sendToServer(new …869 tokens truncated…        if (F06_ZERO_AMMO_PROBE && f06AmmoSyncPending) {
             int observedAmmo = modularAmmo(minecraft.player.getMainHandItem());
             DevF06AmmoSyncObservationPolicy.Outcome outcome = DevF06AmmoSyncObservationPolicy.evaluate(
                     f06AmmoBeforeSync, observedAmmo, f06AmmoSyncWaitTicks, F06_AMMO_SYNC_MAX_WAIT_TICKS);
