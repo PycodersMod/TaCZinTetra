@@ -76,13 +76,16 @@ public abstract class ModularGunRefitScreenMixin implements GunRefitScreenState 
         boolean captureProbe = Boolean.getBoolean("taczintetra.refit_screen_screenshot_probe")
                 && taczintetra$previewProbeKeys.add(probeKey);
         var nativeRenderer = IClientItemExtensions.of(stack).getCustomRenderer();
+        var texture = display == null ? null : display.getModelTexture();
+        boolean textureResourceResolved = texture != null
+                && minecraft.getResourceManager().getResource(texture).isPresent();
         if (captureProbe) {
-            TACZINTETRA_LOGGER.info("TaCZinTetra refit preview evidence item={} renderer={} gunId={} displayId={} displayResolved={} modelResolved={} texture={}",
+            TACZINTETRA_LOGGER.info("TaCZinTetra refit preview evidence item={} renderer={} gunId={} displayId={} displayResolved={} modelResolved={} texture={} textureResourceResolved={}",
                     BuiltInRegistries.ITEM.getKey(stack.getItem()),
                     nativeRenderer == null ? null : nativeRenderer.getClass().getName(),
                     gunId, displayId, display != null,
                     display != null && display.getGunModel() != null,
-                    display == null ? null : display.getModelTexture());
+                    texture, textureResourceResolved);
         }
         // GuiGraphics delegates to Minecraft's ItemRenderer. TaCZ's registered gun renderer
         // therefore resolves the active body display/model/texture from this exact ItemStack.
@@ -102,7 +105,9 @@ public abstract class ModularGunRefitScreenMixin implements GunRefitScreenState 
         if (captureProbe) {
             String screenshotName = "taczintetra-refit-" + probeKey.replaceAll("[^A-Za-z0-9._-]", "_");
             Screenshot.grab(minecraft.gameDirectory, screenshotName,
-                    minecraft.getMainRenderTarget(), ignored -> { });
+                    minecraft.getMainRenderTarget(), path ->
+                            TACZINTETRA_LOGGER.info("TaCZinTetra refit preview screenshot captured gunId={} displayId={} path={}",
+                                    gunId, displayId, path));
         }
     }
 
