@@ -24,11 +24,11 @@ The five geometry JSONs and the five matching UV, LOD, and slot texture files ex
 
 - First person calls TaCZ `renderFirstPerson()` through SBM's `RenderHandEvent` handler. The recently added TiT gates address SBM's default main-hand-only and main-hand-occupies-view checks.
 - Inventory `GUI` context renders TaCZ's slot texture. It is not the full 3D weapon model.
-- TiT's refit-screen preview explicitly calls the item renderer with `FIXED` context, which takes the full geometry-model path. The optional `taczintetra.refit_screen_screenshot_probe` logs whether the display, model, and texture resolve and captures a screenshot.
+- TiT's refit-screen preview explicitly calls the item renderer with `FIXED` context, which takes the full geometry-model path. The optional `taczintetra.refit_screen_screenshot_probe` logs the display/model route, texture ID, whether the active resource manager resolves that texture, and the saved screenshot path.
 - Ground and third-person contexts use TaCZ's regular geometry path; third-person offhand has a separate TiT compatibility render hook.
 
 ## Status and remaining acceptance
 
 Static source inspection confirms that the configured identifiers match assets shipped by the pinned TaCZ source. It does not confirm that the running modpack's merged resource pack exposes those assets or that every view renders correctly. Do not mark weapon rendering accepted until a client run checks each body family in first person, third person, offhand, inventory, and the refit-screen preview, with screenshots and the probe log retained.
 
-Known pack-level risk: a higher-priority resource pack or a TaCZ version change may replace or remove a referenced model/texture even though the TiT JSON remains valid. If the runtime probe reports a resolved display/model and a texture ID but the screenshot is missing or purple, investigate resource-pack precedence and the installed TaCZ JAR before changing identifiers.
+Known pack-level risk: a higher-priority resource pack or a TaCZ version change may replace or remove a referenced model/texture even though the TiT JSON remains valid. If the runtime probe reports a resolved display/model and `textureResourceResolved=true` but the screenshot is missing or purple, investigate renderer behavior and resource-pack precedence; if it reports `false`, inspect the installed TaCZ JAR and merged resource packs before changing identifiers.
