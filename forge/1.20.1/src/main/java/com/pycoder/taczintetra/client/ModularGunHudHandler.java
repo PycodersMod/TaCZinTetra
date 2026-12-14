@@ -69,9 +69,9 @@ public final class ModularGunHudHandler {
             return;
         }
         Screenshot.grab(minecraft.gameDirectory, "taczintetra-heat-overlay-probe",
-                minecraft.getMainRenderTarget(), ignored -> { });
+                minecraft.getMainRenderTarget(), path ->
+                        LOGGER.info("TaCZinTetra heat overlay screenshot captured path={}", path));
         heatOverlayScreenshotSent = true;
-        LOGGER.info("TaCZinTetra heat overlay visual probe screenshot captured for main-hand modular gun");
     }
 
     @SubscribeEvent
@@ -100,9 +100,9 @@ public final class ModularGunHudHandler {
             return;
         }
         Screenshot.grab(minecraft.gameDirectory, "taczintetra-refit-screen-probe",
-                minecraft.getMainRenderTarget(), ignored -> { });
+                minecraft.getMainRenderTarget(), path ->
+                        LOGGER.info("TaCZinTetra refit-screen screenshot captured path={}", path));
         refitScreenScreenshotSent = true;
-        LOGGER.info("TaCZinTetra refit-screen visual probe screenshot captured after native screen initialization");
     }
 
     @SubscribeEvent
