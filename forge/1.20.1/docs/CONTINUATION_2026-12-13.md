@@ -13,4 +13,11 @@
 
 ## Known unresolved acceptance issue
 
-The 2026-10-28 offhand rendering checkpoint reports first-person offhand render injection did not run in four trials. The current mixin is attached to `AnimateGeoItemRenderer`; prior evidence did not identify why the renderer path was skipped. Do not claim visual acceptance until this is investigated and tested in a running client.
+The 2026-10-28 checkpoint's four failed runs predate the 2026-12-13 source correction. The current code changes two actual SBM gates: it allows `canRenderInHand(..., OFF_HAND)` for a paired one-handed modular-gun loadout and intercepts `FirstPersonRenderHandler.mainHandBlocksOffhand` for that same loadout. Development-only logs now show whether both gates are reached and whether the hand-state check allows the offhand pass. This distinguishes an unhit Mixin from a rejected condition, but does not prove visible pixels were drawn. Client verification and screenshots remain pending.
+
+Other reported issues are tracked as follows:
+
+- **Last loaded round:** current GameTest source covers a shot starting at one round and asserts that ammo reaches zero. This is source-level coverage, not confirmation that the user's first-person client path is fixed.
+- **Reload input:** separate main-hand Shift+R and offhand Ctrl+R routing mixins exist. Their behavior still needs a client run with the intended key bindings and paired-gun states.
+- **Weapon appearance:** five body families have a static asset-route audit in `recovery/WEAPON_TEXTURE_RENDER_AUDIT_2026-12-14.md`; each render context still needs screenshot acceptance.
+- **Aim, recoil, offsets, and arm animation:** remain runtime-observation items; no source-only conclusion is recorded here.

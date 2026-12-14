@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,16 +27,27 @@ import org.slf4j.Logger;
 /** TaCZ 动画渲染器的第一人称/副手适配；第一人称几何渲染仍由 TaCZ 原生处理。 */
 @Mixin(AnimateGeoItemRenderer.class)
 public abstract class ThirdPersonOffhandRenderMixin {
+    @Unique
     private static final Logger LOGGER = LogUtils.getLogger();
+    @Unique
     private static boolean loggedRender;
+    @Unique
     private static boolean loggedOffhandBlockDecision;
+    @Unique
+    private static boolean loggedCanRenderInHand;
 
     /** SBM defaults to main hand only; paired one-handed modular guns can render in either hand. */
     public boolean canRenderInHand(ItemStack stack, InteractionHand hand) {
         if (hand == InteractionHand.MAIN_HAND) return true;
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && stack.getItem() instanceof ModularGunItem
+        boolean allowOffhand = player != null && stack.getItem() instanceof ModularGunItem
                 && taczintetra$isDualPistolLoadout(player);
+        if (!loggedCanRenderInHand && Boolean.getBoolean("taczintetra.dev_automation")) {
+            loggedCanRenderInHand = true;
+            LOGGER.info("TaCZinTetra dev canRenderInHand gate reached: hand={}, item={}, playerPresent={}, allow={}",
+                    hand, stack.getItem(), player != null, allowOffhand);
+        }
+        return allowOffhand;
     }
 
     @Inject(method = "blockOffhandRender", at = @At("HEAD"), cancellable = true, remap = false)
