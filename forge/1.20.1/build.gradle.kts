@@ -160,6 +160,15 @@ minecraft {
                         property("taczintetra.dev_dual_hand_probe_wait_for_guest", "true")
                     }
                 }
+                if (providers.gradleProperty("titBodyVisualProbe").orNull == "true") {
+                    val family = providers.gradleProperty("titBodyVisualFamily").orElse("pistol").get()
+                    val supportedFamilies = setOf("pistol", "rifle", "machine_gun", "shotgun", "sniper")
+                    check(family in supportedFamilies) {
+                        "Unsupported titBodyVisualFamily '$family'; choose one of: ${supportedFamilies.joinToString()}"
+                    }
+                    property("taczintetra.dev_body_visual_probe", "true")
+                    property("taczintetra.dev_body_visual_family", family)
+                }
             }
             if (providers.gradleProperty("titF06LanObserver").orNull == "true") {
                 property("taczintetra.dev_f06_lan_observer", "true")
