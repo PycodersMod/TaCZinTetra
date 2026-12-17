@@ -34,3 +34,19 @@ Linux/macOS：
 cd forge/1.20.1
 ./gradlew clean build
 ```
+
+## 枪身渲染探针
+
+在 `forge/1.20.1` 目录运行客户端探针。每次选择一种枪身类型；支持 `pistol`、`rifle`、`machine_gun`、`shotgun`、`sniper`：
+
+```sh
+./gradlew runClient -PtitAutomation=true -PtitBodyVisualProbe=true -PtitBodyVisualFamily=pistol
+```
+
+Windows PowerShell：
+
+```powershell
+.\gradlew.bat runClient -PtitAutomation=true -PtitBodyVisualProbe=true -PtitBodyVisualFamily=pistol
+```
+
+将末尾类型依次替换为上述五个值，并分别启动、退出客户端。日志应包含 `BODY_VISUAL_PROBE_ROUTE` 的枪械/显示 ID、模型与纹理解析状态，以及 `BODY_VISUAL_PROBE_CAPTURED` 的截图路径。以实际截图核对枪身外观；资源解析成功本身不等于画面已验收。若传入不支持的类型，Gradle 会在启动前报错。
